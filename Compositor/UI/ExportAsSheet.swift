@@ -145,7 +145,7 @@ struct ExportAsSheet: View {
                     HStack(spacing: 12) {
                         CompositorSegmentedPicker("Format", selection: $format,
                                                  options: [ExportFormat.jpeg, .png]) {
-                            Text($0.rawValue)
+                            Text(LocalizedStringKey($0.rawValue))
                         }.fixedSize()
                         moreFormats
                     }
@@ -209,7 +209,7 @@ struct ExportAsSheet: View {
                 if format == .channelPack {
                     ForEach(Array(ChannelPack.Channel.allCases.enumerated()), id: \.offset) { index, channel in
                         GridRow {
-                            Text(channel.rawValue)
+                            Text(LocalizedStringKey(channel.rawValue))
                             channelPicker(index, channel: channel)
                         }
                     }
@@ -420,7 +420,7 @@ struct ExportAsSheet: View {
         let chosen = others.contains(format)
         let menu = Menu {
             Picker("More formats", selection: $format) {
-                ForEach(others, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(others, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.inline).labelsHidden()
         } label: {
