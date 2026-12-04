@@ -58,6 +58,8 @@ final class CompositorApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // Set before SwiftUI resolves any localized strings. A change takes effect on the next launch.
+        AppLanguage.applySaved()
         // AppKit's own switches for two of the Edit menu's text extras (see `removeSystemExtras`).
         UserDefaults.standard.register(defaults: ["NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true])
         CompositorAppearance.saved.apply()
