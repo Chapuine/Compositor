@@ -3,11 +3,12 @@ import SwiftUI
 
 struct CompositorSettingsView: View {
     private enum Page: String, CaseIterable {
-        case general = "General", shortcuts = "Shortcuts", updates = "Updates"
+        case general = "General", ai = "AI", shortcuts = "Shortcuts", updates = "Updates"
 
         var symbol: String {
             switch self {
             case .general: "gearshape"
+            case .ai: "sparkles"
             case .shortcuts: "keyboard"
             case .updates: "arrow.down.circle"
             }
@@ -26,7 +27,7 @@ struct CompositorSettingsView: View {
                     } label: {
                         VStack(spacing: 4) {
                             Image(systemName: tab.symbol).font(.system(size: 20)).frame(height: 24)
-                            Text(tab.rawValue)
+                            Text(LocalizedStringKey(tab.rawValue))
                         }
                         .frame(width: 78, height: 52)
                         .foregroundStyle(page == tab ? .primary : .secondary)
@@ -44,6 +45,8 @@ struct CompositorSettingsView: View {
             ZStack {
                 GeneralSettings().opacity(page == .general ? 1 : 0).allowsHitTesting(page == .general)
                     .accessibilityHidden(page != .general)
+                AISettingsView().opacity(page == .ai ? 1 : 0).allowsHitTesting(page == .ai)
+                    .accessibilityHidden(page != .ai)
                 KeyboardShortcutsSettings(settings: .shared).opacity(page == .shortcuts ? 1 : 0)
                     .disabled(page != .shortcuts).allowsHitTesting(page == .shortcuts).accessibilityHidden(page != .shortcuts)
                 UpdateSettings(updater: updater).opacity(page == .updates ? 1 : 0).allowsHitTesting(page == .updates)
@@ -81,6 +84,7 @@ struct SettingsWindowMarker: NSViewRepresentable {
 private struct GeneralSettings: View {
     @AppStorage(CompositorAppearance.defaultsKey) private var appearance = CompositorAppearance.dark
     @AppStorage(MCPAccess.defaultsKey) private var access = MCPAccess.undecided
+    @AppStorage(AppLanguage.defaultsKey) private var language = AppLanguage.system.rawValue
     private let mcpDescription = "Lets AI apps view and edit your open projects."
 
     var body: some View {
@@ -89,12 +93,28 @@ private struct GeneralSettings: View {
                 Text("General").font(.title2.weight(.semibold))
                 SettingsCard {
                     HStack {
+                        Text("Language").font(SettingsText.title)
+                        Spacer()
+                        Picker("Language", selection: Binding(get: { language }, set: { newValue in
+                            language = newValue
+                            AppLanguage.apply(AppLanguage(rawValue: newValue) ?? .system)
+                        })) {
+                            ForEach(AppLanguage.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.rawValue)).tag($0.rawValue) }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(width: 150)
+                    }
+                    Text("Restart Compositor to apply the language change.")
+                        .font(SettingsText.note).foregroundStyle(.secondary)
+                }
+                SettingsCard {
+                    HStack {
                         Text("Appearance").font(SettingsText.title)
                         Spacer()
                         CompositorSegmentedPicker("Appearance", selection: Binding(get: { appearance }, set: { option in
                             appearance = option
                             option.apply()
-                        }), options: CompositorAppearance.allCases) { Text($0.rawValue) }
+                        }), options: CompositorAppearance.allCases) { Text(LocalizedStringKey($0.rawValue)) }
                         .fixedSize()
                     }
                 }
@@ -130,6 +150,81 @@ private struct GeneralSettings: View {
             }
             .padding(24)
         }
+    }
+}
+
+private struct AISettingsView: View {
+    @AppStorage(AISettings.providerKey) private var provider = AIProvider.deepSeek.rawValue
+    @AppStorage(AISettings.endpointKey) private var endpoint = AIProvider.deepSeek.endpoint
+    @AppStorage(AISettings.modelKey) private var model = AIProvider.deepSeek.model
+    @State private var token = AIKeychain.token() ?? ""
+    @State private var status = ""
+    @State private var testing = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("AI Assistant").font(.title2.weight(.semibold))
+                SettingsCard {
+                    Picker("Provider", selection: Binding(get: { provider }, set: { newValue in
+                        provider = newValue
+                        if let choice = AIProvider(rawValue: newValue) {
+                            endpoint = choice.endpoint
+                            model = choice.model
+                        }
+                    })) {
+                        ForEach(AIProvider.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.rawValue)).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    TextField("API Endpoint", text: $endpoint)
+                        .textFieldStyle(.roundedBorder)
+                    TextField("Model", text: $model)
+                        .textFieldStyle(.roundedBorder)
+                    SecureField("API Token", text: $token)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: token) { newValue in AIKeychain.save(newValue) }
+
+                    HStack {
+                        Button {
+                            Task { await testConnection() }
+                        } label: {
+                            Text(testing ? "Testing…" : "Test Connection").padding(.horizontal, 14)
+                        }
+                        .buttonStyle(EditorToolbarPillStyle())
+                        .disabled(testing || token.isEmpty)
+                        Button("Clear Token") { token = ""; AIKeychain.delete() }
+                            .controlSize(.small)
+                        Spacer()
+                    }
+                    if !status.isEmpty {
+                        Text(status).font(SettingsText.note).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                    Text("Tokens are stored in the macOS Keychain. Ask AI… opens the assistant on the canvas (⌘K).")
+                        .font(SettingsText.note).foregroundStyle(.secondary)
+                }
+                SettingsCard {
+                    Text("What the assistant can do").font(SettingsText.title)
+                    Text("Describe the edit on the canvas. The AI inspects the open project, runs native Compositor operations, and every change stays undoable.")
+                        .font(SettingsText.note).foregroundStyle(.secondary)
+                }
+            }
+            .padding(24)
+        }
+        .onAppear { token = AIKeychain.token() ?? "" }
+    }
+
+    private func testConnection() async {
+        testing = true
+        status = "Testing…"
+        do {
+            let reply = try await AIChatStore.testConnection(endpoint: endpoint, model: model, token: token)
+            status = "Connected: \(reply)"
+        } catch {
+            status = "Failed: \(error.localizedDescription)"
+        }
+        testing = false
     }
 }
 
@@ -241,7 +336,7 @@ private struct MCPClientRow: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Text(client.rawValue).font(SettingsText.name)
+                    Text(LocalizedStringKey(client.rawValue)).font(SettingsText.name)
                     if allowed, client == .chatGPT ? connect.chatGPTConnected : client == .claude && connect.claudeConnected {
                         Circle().fill(.green).frame(width: 6, height: 6).accessibilityLabel("Connected")
                     }
