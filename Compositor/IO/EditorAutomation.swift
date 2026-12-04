@@ -161,13 +161,22 @@ final class EditorAutomation {
         return true
     }
 
-    private struct Failure: LocalizedError {
+    struct Failure: LocalizedError {
         let errorDescription: String?
         init(_ message: String) { errorDescription = message }
     }
 
-    private func perform(_ action: String, _ args: [String: Any], input: URL?, folder: URL,
-                         workspace: ProjectWorkspace) async throws -> [String: Any] {
+    /// Runs one Compositor operation in-process, using the same tool names and arguments as the MCP companion.
+    /// The in-app AI assistant uses this instead of routing through the MCP mailbox.
+    func execute(_ action: String, _ arguments: [String: Any] = [:], workspace: ProjectWorkspace) async throws -> [String: Any] {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("compositor-ai-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        return try await perform(action, arguments, input: nil, folder: folder, workspace: workspace)
+    }
+
+    func perform(_ action: String, _ args: [String: Any], input: URL?, folder: URL,
+                 workspace: ProjectWorkspace) async throws -> [String: Any] {
         let session = workspace.current.session
         switch action {
         case "list_projects":
@@ -398,7 +407,7 @@ final class EditorAutomation {
 
     private var busy: Failure { Failure("Finish the current editor operation and make sure a project is open.") }
 
-    private func commands(_ session: EditorSession) -> [CommandPaletteEntry] {
+    func commands(_ session: EditorSession) -> [CommandPaletteEntry] {
         let editorMenus = Set(["Image", "Layer", "Select", "Filter", "View"])
         let menuEntries = NSApp.mainMenu.map { menu in
             CommandPaletteMenu.entries(in: menu, skipping: ["File", "Edit", "Window", "Help"])
