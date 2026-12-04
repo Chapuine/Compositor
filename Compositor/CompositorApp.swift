@@ -6,9 +6,10 @@ import Sparkle
 struct CompositorApp: App {
     @NSApplicationDelegateAdaptor(CompositorApplicationDelegate.self) private var applicationDelegate
     @AppStorage("navigator.visible") private var showsNavigator = false
+    @AppStorage(AISettings.panelVisibleKey) private var aiPanelVisible = false
     private var session: EditorSession { applicationDelegate.session }
     private func filterMenuItem(_ kind: FilterKind) -> some View {
-        Button("\(kind.rawValue)…") { session.beginFilter(kind) }
+        Button("\(NSLocalizedString(kind.rawValue, comment: ""))…") { session.beginFilter(kind) }
             .disabled(!(kind == .vignette ? session.canVignette : session.canAdjustColors) || session.hueSaturation != nil)
     }
     var body: some Scene {
@@ -119,6 +120,8 @@ struct CompositorApp: App {
                             CommandPaletteController.shared.toggle(session: session, over: applicationDelegate.projects.window)
                         }
                         .configuredKeyboardShortcut("f", modifiers: [.command])
+                        Button("Ask AI…") { aiPanelVisible.toggle() }
+                        .configuredKeyboardShortcut("k", modifiers: [.command])
                         // A plain F, shown as menus show keys; the app hands an F meant for a text field to the field
                         // first (see CompositorApplicationDelegate).
                         Toggle("Toggle Fullscreen", isOn: Binding(get: { session.canvasOnly },
@@ -320,7 +323,7 @@ struct CompositorApp: App {
                     Button("Hue/Saturation…") { session.beginHueSaturation() }
                         .configuredKeyboardShortcut("u").disabled(!session.canAdjustColors)
                     ForEach([FilterKind.blackWhite, .colorBalance, .exposure, .gradientMap, .grain], id: \.self) { kind in
-                        Button("\(kind.rawValue)…") { session.beginFilter(kind) }
+                        Button("\(NSLocalizedString(kind.rawValue, comment: ""))…") { session.beginFilter(kind) }
                             .disabled(!session.canAdjustColors || session.hueSaturation != nil)
                     }
                     Button(session.isMaskSelected ? "Invert Mask" : "Invert") { Task { await session.invertPixels() } }
