@@ -10,21 +10,21 @@ struct BrushControls: View {
                     if session.tool == .brush {
                         CompositorSegmentedPicker("Mode", selection: $session.brushMode,
                                                  options: BrushToolMode.allCases) {
-                            Text($0.rawValue)
+                            Text(LocalizedStringKey($0.rawValue))
                         }.fixedSize()
                         .help("Paint with the foreground color (B), or erase pixels away (E)")
                     }
                     if session.tool == .blur {
                         CompositorSegmentedPicker("Mode", selection: $session.blurMode,
                                                  options: BlurToolMode.allCases) {
-                            Text($0.rawValue)
+                            Text(LocalizedStringKey($0.rawValue))
                         }.fixedSize()
                         .help("Liquify pushes pixels · Blur softens · Smudge drags color along")
                     }
                     if session.tool == .spotHealing {
                         CompositorSegmentedPicker("Type", selection: $session.spotHealingMode,
                                                  options: SpotHealingMode.allCases) {
-                            Text($0.rawValue)
+                            Text(LocalizedStringKey($0.rawValue))
                         }.fixedSize()
                         .accessibilityIdentifier("spotHealingType")
                     }
