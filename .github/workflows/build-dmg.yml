@@ -1,0 +1,69 @@
+name: Build DMG
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: dmg-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned DMG
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Select Xcode 26.6
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Resolve Swift packages
+        run: >
+          xcodebuild -resolvePackageDependencies
+          -project Compositor.xcodeproj
+          -scheme Compositor
+          -onlyUsePackageVersionsFromResolvedFile
+
+      - name: Build Release app
+        run: >
+          xcodebuild build
+          -project Compositor.xcodeproj
+          -scheme Compositor
+          -configuration Release
+          -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath DerivedData
+          CODE_SIGN_IDENTITY=-
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Stage DMG contents
+        run: |
+          set -euo pipefail
+          mkdir -p DMG
+          cp -R DerivedData/Build/Products/Release/Compositor.app DMG/
+          ln -s /Applications DMG/Applications
+
+      - name: Create DMG
+        run: |
+          hdiutil create -volname Compositor \
+            -srcfolder DMG \
+            -ov -format UDZO \
+            Compositor-zh-ai.dmg
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v7
+        with:
+          name: Compositor-zh-ai-dmg
+          path: Compositor-zh-ai.dmg
+          retention-days: 30
+          if-no-files-found: error
