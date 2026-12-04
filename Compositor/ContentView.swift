@@ -5,7 +5,9 @@ struct ContentView: View {
     /// The Layers panel's width, remembered across launches.
     @AppStorage("layersPanelWidth") private var layersPanelWidth = 261.0
     @AppStorage("navigator.visible") private var showsNavigator = false
+    @AppStorage(AISettings.panelVisibleKey) private var aiPanelVisible = false
     @Bindable var session: EditorSession
+    @State private var ai = AIChatStore()
     var applicationDelegate: CompositorApplicationDelegate? = nil
     @Environment(\.openWindow) private var openWindow
     @State private var canvasFrame: CGRect = .zero
@@ -115,6 +117,12 @@ struct ContentView: View {
                                 NavigatorMinimap(session: session)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            }
+                            if aiPanelVisible, !session.canvasOnly, let workspace = applicationDelegate?.workspace {
+                                AIChatPanel(store: ai)
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                                    .onAppear { ai.workspace = workspace }
                             }
                         }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("editor")) } action: { canvasFrame = $0 }
