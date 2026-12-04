@@ -14,13 +14,13 @@ struct CameraRawCurveControls: View {
         VStack(alignment: .leading, spacing: 8) {
             CompositorSegmentedPicker("Curve", selection: Binding(get: { edit?.cameraRawCurvePage ?? .parametric }, set: { session.filterEdit?.cameraRawCurvePage = $0 }),
                                      options: CameraRawCurvePage.allCases) {
-                Text($0.rawValue)
+                Text(LocalizedStringKey($0.rawValue))
             }
             .help("Parametric lifts tonal regions. Point places anchors on the curve.")
             if edit?.cameraRawCurvePage == .point {
                 CompositorSegmentedPicker("Channel", selection: Binding(get: { edit?.cameraRawPointChannel ?? .rgb }, set: { session.filterEdit?.cameraRawPointChannel = $0 }),
                                          options: CameraRawPointChannel.allCases) {
-                    Text($0.rawValue)
+                    Text(LocalizedStringKey($0.rawValue))
                 }
                 .help("RGB changes brightness. Red, green, and blue also shift the color.")
                 .onChange(of: edit?.cameraRawPointChannel) { _, _ in selected = nil; drag = nil }
@@ -271,14 +271,14 @@ struct CameraRawMixerControls: View {
         VStack(alignment: .leading, spacing: 8) {
             CompositorSegmentedPicker("Mixer", selection: Binding(get: { edit?.cameraRawMixerPage ?? .hsl }, set: { session.filterEdit?.cameraRawMixerPage = $0 }),
                                      options: CameraRawMixerPage.allCases) {
-                Text($0.rawValue)
+                Text(LocalizedStringKey($0.rawValue))
             }
             .help("HSL lists every color. Color edits one family. Point Color adjusts a color you pick.")
             switch edit?.cameraRawMixerPage ?? .hsl {
             case .hsl:
                 CompositorSegmentedPicker("Component", selection: Binding(get: { edit?.cameraRawMixerTab ?? .hue }, set: { session.filterEdit?.cameraRawMixerTab = $0 }),
                                          options: CameraRawMixerTab.allCases) {
-                    Text($0.rawValue)
+                    Text(LocalizedStringKey($0.rawValue))
                 }
                 .help("Hue shifts the color, Saturation its strength, and Luminance its brightness.")
                 ForEach(0..<8, id: \.self) { index in familySlider(index) }
@@ -430,7 +430,7 @@ struct CameraRawGradingControls: View {
             // Five segments spelled out want 453 points and the docked panel has 374, so the
             // choice is a menu rather than a row that runs past the panel's edge.
             Picker("Grading", selection: Binding(get: { page }, set: { session.filterEdit?.cameraRawGradePage = $0 })) {
-                ForEach(CameraRawGradePage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(CameraRawGradePage.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.menu)
             .labelsHidden()
